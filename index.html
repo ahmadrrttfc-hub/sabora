@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b52">
+<meta name="description" content="سبورة — منصة تعليمية تجريبية: مدرسون، اشتراكات، فيديوهات دروس، بث مباشر وسبورة رسم.">
+<title>سبورة | تسجيل الدخول</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f6b52'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23ffffff' font-family='Tahoma'%3E%D8%B3%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><span class="mark">س</span><span>سبورة<small>نسخة تجريبية</small></span></a>
+  <div class="row" id="who"></div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="common.js"></script>
+<script>
+const ICON={
+  admin:'<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.8 7.5 9.2 4.4-1.4 7.5-4.6 7.5-9.2V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  teacher:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8.5 20h7"/></svg>',
+  student:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.4-3.8 4.2-5.7 7.5-5.7s6.1 1.9 7.5 5.7"/></svg>'};
+const ROLES=[['admin','إدارة','admin.html'],['teacher','مدرس','teacher.html'],['student','طالب','student.html']];
+
+function page(){
+  const current=me&&user(me);
+  const demoFor=r=>D.users.find(u=>u.role===r);
+
+  $('app').innerHTML=`
+  <section class="hero">
+    <p class="eyebrow">منصة تعليمية · نسخة تجريبية</p>
+    <h2>حصصك ومدرسيك في مكان واحد</h2>
+    <p>اشتراكات، فيديوهات دروس، بث مباشر وسبورة رسم — تفتح من أي موبايل من غير تحميل.</p>
+  </section>
+
+  ${current?`<div class="card"><h2>أنت داخل باسم ${esc(current.name)}</h2><div class="actions"><button class="p" data-a="go">افتح صفحتي</button><button data-a="out">خروج</button></div></div>`:''}
+
+  <div class="roles">
+    ${ROLES.map(([r,n])=>{
+      const d=demoFor(r);
+      return `<div class="role">${ICON[r]}<b>${n}</b>
+      ${d?`<button class="p" data-a="demo" data-id="${d.id}">دخول</button>`:`<span class="mute">لا يوجد حساب</span>`}</div>`}).join('')}
+  </div>
+
+  <div class="card">
+    <h2>تسجيل الدخول</h2>
+    <form id="lf" class="form">
+      <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="البريد الإلكتروني" required>
+      <input id="pass" type="password" autocomplete="current-password" placeholder="كلمة المرور" required>
+      <button class="p" type="submit">دخول</button>
+    </form>
+    <details style="margin-top:12px"><summary>بيانات الدخول التجريبية</summary>
+      <ul>
+        <li>إدارة: <span dir="ltr">admin@demo.com</span> / <span dir="ltr">admin123</span></li>
+        <li>مدرس: <span dir="ltr">ahmed@demo.com</span> / <span dir="ltr">123456</span></li>
+        <li>طالب: <span dir="ltr">omar@demo.com</span> / <span dir="ltr">123456</span></li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>طالب جديد؟</h2>
+    <div class="form">
+      <input id="nName" autocomplete="name" placeholder="الاسم">
+      <input id="nEmail" type="email" inputmode="email" autocomplete="email" placeholder="البريد الإلكتروني">
+      <input id="nPass" type="password" autocomplete="new-password" placeholder="كلمة المرور (٦ أحرف على الأقل)">
+      <button data-a="register">إنشاء حساب طالب</button>
+    </div>
+    <p class="mute">نسخة تجريبية: الحساب والبيانات تُحفظ في هذا المتصفح فقط. لا تستخدم كلمة مرور حقيقية.</p>
+  </div>
+
+  <p class="foot">نسخة تجريبية · كل البيانات محفوظة في هذا المتصفح فقط</p>`;
+
+  $('lf').onsubmit=e=>{
+    e.preventDefault();
+    const u=D.users.find(x=>x.email===$('email').value.trim().toLowerCase()&&x.pass===$('pass').value);
+    u?enter(u.id):toast('البريد أو كلمة المرور غير صحيحة');
+  };
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a;
+  if(a==='demo')enter(b.dataset.id);
+  if(a==='register'){const n=addUser('student');if(n)enter(n.id)}
+  if(a==='go'){const u=user(me);location.href=PAGE[u.role]}
+  if(a==='out')logout();
+});
+page();
+</script>
+</body>
+</html>

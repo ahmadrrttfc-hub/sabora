@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b52">
+<title>سبورة | الطالب</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f6b52'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23ffffff' font-family='Tahoma'%3E%D8%B3%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<header>
+  <a class="brand" href="student.html"><span class="mark">س</span><span>سبورة<small>صفحة الطالب</small></span></a>
+  <div class="row" id="who"></div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="common.js"></script>
+<script>
+function teacherCard(t,u,top){
+  const sub=D.subs.some(x=>x.s===u.id&&x.t===t.id);
+  const mine=D.ratings.find(x=>x.s===u.id&&x.t===t.id);
+  return `<div class="card ${top?'top':''}">
+    ${top?'<span class="badge gold">الأعلى تقييماً</span>':''}
+    <div class="row">${av(t)}<div><h3>${esc(t.name)}</h3><span class="mute">${esc(t.subject||'بدون مادة')} · ${subsOf(t.id).length} طالب</span></div></div>
+    <div class="row between" style="margin-top:6px"><span class="mute">${rtxt(t.id)}</span>${stars(t.id,mine?+mine.v:undefined)}</div>
+    <div class="actions">
+      <button class="${sub?'':'p'}" data-a="sub" data-id="${t.id}">${sub?'إلغاء الاشتراك':'اشترك'}</button>
+      ${sub?`<button data-a="open" data-id="${t.id}">الدروس</button>`:''}
+    </div>
+    ${sub?liveLink(t.id):''}
+  </div>`;
+}
+
+function teachers(u){
+  const l=by('teacher').slice().sort((a,b)=>(rate(b.id).avg-rate(a.id).avg)||(rate(b.id).n-rate(a.id).n));
+  if(!l.length)return '<p class="empty">لا يوجد مدرسون مسجلون بعد.</p>';
+  return `<p class="mute">اضغط على النجوم لتقييم المدرس. الترتيب من الأعلى تقييماً.</p>
+  <div class="grid">${l.map((t,i)=>teacherCard(t,u,i===0&&rate(t.id).n>0)).join('')}</div>`;
+}
+
+function lessons(u){
+  const mine=D.subs.filter(x=>x.s===u.id).map(x=>user(x.t)).filter(Boolean);
+  const only=shown.open?user(shown.open):null;
+  const l=only&&mine.some(t=>t.id===only.id)?[only]:mine;
+  if(!l.length)return '<p class="empty">اشترك مع مدرس الأول عشان تشوف دروسه هنا.</p>';
+  return l.map(t=>`<div class="card">
+    <div class="row between"><div class="row">${av(t,1)}<div><h3>${esc(t.name)}</h3><span class="mute">${esc(t.subject||'')}</span></div></div>
+    <span class="mute">${rtxt(t.id)}</span></div>
+    ${liveLink(t.id)}
+    <div style="margin-top:10px">${vids(t.id)}</div>
+  </div>`).join('');
+}
+
+function profile(u){
+  const subs=D.subs.filter(x=>x.s===u.id).length;
+  return `<div class="card"><h2>صفحتي</h2>
+    <div class="row">${av(u)}<div><h3>${esc(u.name)}</h3><span class="mute" dir="ltr">${esc(u.email)}</span></div></div>
+    <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${subs}</b><span class="mute">اشتراك</span></div>
+    <div class="kpi"><b>${D.ratings.filter(x=>x.s===u.id).length}</b><span class="mute">تقييم كتبته</span></div></div>
+  </div>
+  <div class="card"><h2>صورتي الشخصية</h2>
+    <input id="photo" type="file" accept="image/*">
+    <p class="mute">الصورة بتتحفظ في متصفحك بس. اختر صورة مربعة أفضل.</p>
+  </div>`;
+}
+
+tab='teachers';
+start('student',
+  {home:'المنشورات',teachers:'المدرسون',lessons:'دروسي',profile:'صفحتي'},
+  {home,teachers,lessons,profile},
+  {
+    sub:({id},u)=>{
+      const i=D.subs.findIndex(x=>x.s===u.id&&x.t===id);
+      if(i<0){D.subs.push({s:u.id,t:id});toast('تم الاشتراك')}else{D.subs.splice(i,1);toast('تم إلغاء الاشتراك')}
+    },
+    rate:({id,v},u)=>{
+      D.ratings=D.ratings.filter(x=>!(x.s===u.id&&x.t===id));
+      D.ratings.push({s:u.id,t:id,v:+v});toast('تم تسجيل تقييمك')},
+    open:({id})=>{tab='lessons';shown={open:id}}
+  },
+  (u,render)=>{
+    const p=$('photo');
+    if(p)p.onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      try{
+        const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);
+        c.width=c.height=160;
+        c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,160,160);
+        u.photo=c.toDataURL('image/jpeg',.8);save();toast('تم تحديث الصورة');render();
+      }catch(x){toast('تعذر قراءة الصورة، جرّب JPG أو PNG')}
+    };
+  });
+</script>
+</body>
+</html>
